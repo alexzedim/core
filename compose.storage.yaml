@@ -148,6 +148,11 @@ services:
 networks:
   storage-network:
     driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.19.0.0/16
+        - subnet: fdc2:dba5:2eae:19::/64
   cmnw:
     external: true
 

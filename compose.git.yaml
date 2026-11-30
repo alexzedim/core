@@ -263,6 +263,11 @@ configs:
 networks:
   runner-network:
     driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+        - subnet: fdc2:dba5:2eae:21::/64
   storage-network:
     driver: bridge
   cmnw:

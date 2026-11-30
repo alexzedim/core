@@ -7,7 +7,7 @@ name: 'routing'
 # MUST be included in host backups) and pushes generated JSON to Caddy's
 # admin API (http://cmnw-caddy:2019) over routing-internal. There is no
 # Caddyfile on disk — editing happens in the panel UI at
-# http://128.0.0.255:3000 (LAN-only). Upstream: https://github.com/fuomag9/caddy-proxy-manager
+# http://128.0.0.255:3001 (LAN-only). Upstream: https://github.com/fuomag9/caddy-proxy-manager
 #
 # Images are pinned by digest (upstream publishes only :latest); bump
 # deliberately: `docker buildx imagetools inspect ghcr.io/fuomag9/caddy-proxy-manager-<svc>:latest`
@@ -140,10 +140,20 @@ networks:
   edge:
     name: cmnw_edge
     driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.31.0.0/16
+        - subnet: fdc2:dba5:2eae:31::/64
   cmnw:
     external: true
   routing-internal:
     driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+        - subnet: fdc2:dba5:2eae:28::/64
   socket-proxy:
     driver: bridge
 

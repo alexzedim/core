@@ -131,6 +131,11 @@ services:
 networks:
     loki:
         driver: bridge
+        enable_ipv6: true
+        ipam:
+            config:
+                - subnet: 172.20.0.0/16
+                - subnet: fdc2:dba5:2eae:20::/64
     cmnw:
         external: true
 

@@ -55,6 +55,7 @@ Images built by the repo's GitHub Actions workflows are available on the deploy 
 - **Top of each file:** `name: '<category>'` (no `version:` field)
 - **4-space indentation** in all YAML
 - **Ports:** quote as strings (`'5432:5432'`), consistent within each file
+- **Networks:** stack-local bridge networks are dual-stack — `enable_ipv6: true` with both subnets pinned: the IPv4 range the stack already uses and a ULA `/64` from the house plan (address plan in `AGENTS-LOCAL.md`)
 - **Comments:** in compose files, comments are allowed ONLY in the top-of-file header block and in `# ===...===` section banners above a service — no inline or per-service comments anywhere else; move all explanation into the header or a banner
 - **Env vars:** use `${VAR_NAME}` in compose files. The committed **`.env.example`** is the canonical template listing every variable the stacks reference — non-secret defaults filled in, secrets blanked. On the production server, secrets are injected via Portainer env or `stack.env` (`env_file`), never committed. When adding a new `${VAR}` to a compose file, add it to `.env.example` in the matching section.
 - **Image tags:** pin specific versions, never `:latest` for production services

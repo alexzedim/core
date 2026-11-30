@@ -114,3 +114,8 @@ volumes:
 networks:
   oraculum:
     driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+        - subnet: fdc2:dba5:2eae:25::/64
