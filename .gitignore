@@ -71,3 +71,6 @@ gitlab/config/
 # Local browser-automation artifacts (playwright MCP/skill output)
 .playwright-mcp/
 .playwright-cli/
+
+# Local scratch notes (never commit — may hold network maps and requests)
+.tmp/
