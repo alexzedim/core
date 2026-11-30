@@ -11,7 +11,8 @@ name: 'analytics'
 # `credentials_file` — compose interpolation of `${VAR}` does not happen
 # inside bind-mounted files. Only DATA_SOURCE_NAME (postgres_exporter DSN)
 # still comes from the Portainer stack env; the GF_* Grafana settings are
-# inlined below (non-secret, LAN-only).
+# inlined below (non-secret). Grafana is reachable from the internet, so
+# anonymous access stays disabled: every visitor signs in.
 
 services:
     loki:
@@ -77,8 +78,7 @@ services:
         restart: always
         environment:
             GF_PATHS_PROVISIONING: /etc/grafana/provisioning
-            GF_AUTH_ANONYMOUS_ENABLED: true
-            GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+            GF_AUTH_ANONYMOUS_ENABLED: false
             GF_FEATURE_TOGGLES_ENABLE: alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
             GF_PLUGIN_GRAFANA_IMAGE_RENDERER_RENDERING_IGNORE_HTTPS_ERRORS: true
             GF_PLUGIN_PUBLIC_KEY_RETRIEVAL_DISABLED: true
