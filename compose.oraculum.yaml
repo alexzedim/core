@@ -68,10 +68,12 @@ services:
       - gateway-adguard:/var/lib/adguardvpn:rw
 
   lightrag:
-    image: registry.cmnw.ru/ai-platform/lightrag:dev
+    image: registry.cmnw.ru/ai-platform/lightrag:${LIGHTRAG_IMAGE_TAG:-dev}
     pull_policy: if_not_present
     container_name: lightrag
     restart: always
+    labels:
+      ai.platform.image-tag: "${LIGHTRAG_IMAGE_TAG:-dev}"
     ports:
       - '${LIGHTRAG_BIND_IP:-128.0.0.255}:9621:8084'      # LightRAG fork API (LAN only)
     env_file:
@@ -83,16 +85,34 @@ services:
       POSTGRES_PASSWORD: ${LIGHTRAG_PG_PASSWORD}
       POSTGRES_DATABASE: ${LIGHTRAG_PG_DB}
       PORT: ${PORT:-8084}
+    volumes:
+      # Subdir mounts only: a blanket /app/data volume would shadow the
+      # image-baked tiktoken cache (/app/data/tiktoken). Named volumes keep
+      # rag_storage/inputs/prompts across container re-creates; all index
+      # data itself lives in postgres, not here.
+      - lightrag_rag_storage:/app/data/rag_storage
+      - lightrag_inputs:/app/data/inputs
+      - lightrag_prompts:/app/data/prompts
+    healthcheck:
+      # python only in the runtime image (no curl/wget); /health is in
+      # WHITELIST_PATHS, no auth needed.
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8084/health\", timeout=5)'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
     networks:
       - oraculum
     security_opt:
       - no-new-privileges:true
 
   lightrag-worker:
-    image: registry.cmnw.ru/ai-platform/lightrag:dev
+    image: registry.cmnw.ru/ai-platform/lightrag:${LIGHTRAG_IMAGE_TAG:-dev}
     pull_policy: if_not_present
     container_name: lightrag-worker
     restart: always
+    labels:
+      ai.platform.image-tag: "${LIGHTRAG_IMAGE_TAG:-dev}"
     command: ['python', '-m', 'lightrag.worker']
     env_file:
       - stack.env
@@ -103,6 +123,12 @@ services:
       POSTGRES_PASSWORD: ${LIGHTRAG_PG_PASSWORD}
       POSTGRES_DATABASE: ${LIGHTRAG_PG_DB}
       RABBITMQ_URL: "amqp://${RABBIT_USER}:${RABBIT_PASSWORD}@${RABBIT_HOST}:${RABBIT_PORT}/${RABBIT_VHOST}"
+    volumes:
+      - lightrag_rag_storage:/app/data/rag_storage
+      - lightrag_inputs:/app/data/inputs
+      - lightrag_prompts:/app/data/prompts
+    # No healthcheck: the worker exposes no HTTP surface, a process-liveness
+    # probe would duplicate what restart: already does.
     networks:
       - oraculum
     security_opt:
@@ -110,6 +136,9 @@ services:
 
 volumes:
   gateway-adguard:
+  lightrag_rag_storage:
+  lightrag_inputs:
+  lightrag_prompts:
 
 networks:
   oraculum:
