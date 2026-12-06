@@ -3,6 +3,9 @@
 # host's own libcrypto, PAM and audit libraries: there is no private OpenSSL to
 # maintain, and the system OpenSSL keeps receiving its security updates.
 #
+# GSSAPI is compiled in for the same reason: the distro's client configuration
+# names its options, and a build without it warns on stderr at every start.
+#
 # The post-quantum primitives (ML-KEM-768, NTRU Prime, ML-DSA-44) are part of
 # OpenSSH itself. The build asserts they are present rather than assuming.
 #
@@ -29,6 +32,7 @@ RUN apt-get update \
         ca-certificates \
         curl \
         libaudit-dev \
+        libkrb5-dev \
         libpam0g-dev \
         libssl-dev \
         openssl \
@@ -48,20 +52,24 @@ RUN ./configure \
         --with-superuser-path=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
         --with-pam \
         --with-audit=linux \
+        --with-gssapi \
     && make -j"$(nproc)" \
     && make install-nosysconf DESTDIR=/out/root \
     && rm -rf "/out/root${PREFIX}/share" \
     && cd "/out/root${PREFIX}/bin" \
     && ./ssh -Q kex | grep -qx mlkem768x25519-sha256 \
     && ./ssh -Q kex | grep -qx sntrup761x25519-sha512 \
-    && ./ssh -Q key | grep -qx ssh-mldsa44-ed25519
+    && ./ssh -Q key | grep -qx ssh-mldsa44-ed25519 \
+    && printf 'GSSAPIAuthentication yes\nGSSAPIDelegateCredentials yes\n' > /tmp/gssapi.conf \
+    && ./ssh -G -F /tmp/gssapi.conf localhost >/dev/null 2>/tmp/gssapi.err \
+    && ! grep -q 'Unsupported option' /tmp/gssapi.err
 RUN cd /out/root \
     && find . -type f -exec sha256sum {} + > /out/SHA256SUMS \
     && { \
         echo "openssh: ${OPENSSH_VERSION}"; \
         echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
         echo "base: $(. /etc/os-release && echo "${PRETTY_NAME}")"; \
-        for p in libssl3t64 libpam0g libaudit1 libcap-ng0 zlib1g; do \
+        for p in libssl3t64 libpam0g libaudit1 libcap-ng0 libgssapi-krb5-2 zlib1g; do \
             echo "${p}: $(dpkg-query -W -f='${Package} ${Version}' "${p}" 2>/dev/null || echo absent)"; \
         done; \
         cd "/out/root${PREFIX}/bin"; \
