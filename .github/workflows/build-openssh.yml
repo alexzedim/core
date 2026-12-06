@@ -1,0 +1,46 @@
+name: build-openssh
+
+# Host-daemon build of OpenSSH portable (openssh/Dockerfile). The image only
+# carries the installed tree under /out; it is extracted on the host and driven
+# by openssh/openssh-host.sh, which performs the switch and the rollback.
+# New release: bump OPENSSH_VERSION and OPENSSH_SHA256 together (checksums at
+# https://www.openssh.org/releasenotes.html, published in the same base64
+# form). Images land in the host daemon via the local runner before the GHCR
+# push (local-first deploys).
+
+on:
+  push:
+    paths:
+      - 'openssh/**'
+      - '.github/workflows/build-openssh.yml'
+  workflow_dispatch:
+
+env:
+  OPENSSH_VERSION: 10.6p2
+  OPENSSH_SHA256: muRIcgkM8vBrPPn/FH5/FvMJZxNAdj7S+ZJIOYrinVs=
+
+jobs:
+  build:
+    runs-on: [self-hosted]
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./openssh
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            OPENSSH_VERSION=${{ env.OPENSSH_VERSION }}
+            OPENSSH_SHA256=${{ env.OPENSSH_SHA256 }}
+          tags: ghcr.io/${{ github.repository_owner }}/openssh:${{ env.OPENSSH_VERSION }}
