@@ -145,7 +145,7 @@
 | `compose.analytics.yaml` | Prometheus, Promtail, Loki 3.6.3, Grafana, Postgres Exporter | `loki`, `cmnw` |
 | `compose.home.yaml` | Home Assistant 2026.9.4 (LAN-only :8123, host network for mDNS) | `host` |
 | `compose.git.yaml` | 5× GitHub Actions runners (3× cmnw, 2× oraculum), docker-prune janitor | `runner-network` |
-| `compose.gitlab.yaml` | GitLab CE 19.0.1 + gitlab-ssh socat relay (host :2222) | `cmnw` |
+| `compose.gitlab.yaml` | GitLab CE 19.5.9 + gitlab-ssh socat relay (host :2222) | `cmnw` |
 | `compose.oracle.yaml` | `oracle` — a single scraper instance (direct egress) | default |
 | `compose.oraculum.yaml` | indexator, oracular, archivum, gateway, LightRAG | `oraculum` |
 | `compose.ai.yaml` | Grafana MCP | `cmnw` |
