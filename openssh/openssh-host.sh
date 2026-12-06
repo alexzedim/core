@@ -246,6 +246,7 @@ do_switch() {
         do_rollback
         exit 1
     fi
+    sleep 1
     info "switched. Connect afresh, then run: ${0} confirm"
     do_status
 }
@@ -300,7 +301,7 @@ do_status() {
     echo "units:    ssh.service $(systemctl is-active ssh.service 2>/dev/null || true) / $(systemctl is-enabled ssh.service 2>/dev/null || true), ssh.socket $(systemctl is-active ssh.socket 2>/dev/null || true) / $(systemctl is-enabled ssh.socket 2>/dev/null || true)"
     echo "banner:   ${banner:-none}"
     echo "listener: $(ss -tln 2>/dev/null | awk '$4 ~ /:22$/ { print $4 }' | paste -sd' ' - || true)"
-    "${daemon}" -T 2>/dev/null | grep -E '^(kexalgorithms|hostkeyalgorithms|pubkeyacceptedalgorithms|ciphers|macs) ' || true
+    "${daemon}" -T 2>/dev/null | grep -i -E '^(kexalgorithms|hostkeyalgorithms|pubkeyacceptedalgorithms|ciphers|macs) ' || true
 }
 
 cmd="${1:-}"

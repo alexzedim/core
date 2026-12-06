@@ -10,6 +10,9 @@
 # cipher policy, the host script, SHA256SUMS and a MANIFEST. Nothing under
 # /etc and no host keys: the host keeps its own sshd_config, moduli and keys.
 #
+# The image is a package and is never run. Its /out is extracted on the host:
+#   docker create --name openssh-extract <image> && docker cp openssh-extract:/out/. <dir>
+#
 # New release: bump OPENSSH_VERSION and OPENSSH_SHA256 together. The checksum
 # is the base64 value published at https://www.openssh.org/releasenotes.html.
 
@@ -58,7 +61,7 @@ RUN cd /out/root \
         echo "openssh: ${OPENSSH_VERSION}"; \
         echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
         echo "base: $(. /etc/os-release && echo "${PRETTY_NAME}")"; \
-        for p in libssl3 libpam0g libaudit1 libcap-ng0 zlib1g; do \
+        for p in libssl3t64 libpam0g libaudit1 libcap-ng0 zlib1g; do \
             echo "${p}: $(dpkg-query -W -f='${Package} ${Version}' "${p}" 2>/dev/null || echo absent)"; \
         done; \
         cd "/out/root${PREFIX}/bin"; \
@@ -67,7 +70,7 @@ RUN cd /out/root \
         cd /out/root; \
         for b in sbin/sshd libexec/sshd-session libexec/sshd-auth libexec/sftp-server; do \
             echo "--- ${PREFIX}/${b}"; \
-            ldd "${PREFIX}/${b}" | sed 's/^[[:space:]]*//'; \
+            ldd ".${PREFIX}/${b}" | sed 's/^[[:space:]]*//'; \
         done; \
     } > /out/MANIFEST
 
@@ -75,3 +78,5 @@ FROM scratch AS export
 COPY --from=build /out/ /out/
 COPY openssh-host.sh /out/openssh-host.sh
 COPY sshd_config.d/ /out/sshd_config.d/
+# lets "docker create" open the image for extraction without extra arguments
+CMD ["/bin/true"]
