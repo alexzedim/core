@@ -18,10 +18,12 @@ services:
     networks:
       - cmnw
 
-  # SSH relay for GitLab: host 2222 -> gitlab:22 (replaces the former nginx
-  # stream block in the routing stack). gitlab.rb already sets
-  # gitlab_shell_ssh_port = 2222, so clone URLs stay correct. socat hides the
-  # real client IP from gitlab sshd — accepted trade-off. The listener is
+  # SSH relay for GitLab: host 2222 -> gitlab:2222, the gitlab-sshd daemon
+  # (replaces the former nginx stream block in the routing stack). gitlab.rb
+  # already sets gitlab_shell_ssh_port = 2222, so clone URLs stay correct.
+  # socat hides the real client IP from gitlab-sshd — accepted trade-off. The
+  # bundled OpenSSH on gitlab:22 stays up but is reachable only inside the
+  # docker network. The listener is
   # dual-stack on purpose: with IPv6 on cmnw, published ports are DNAT'ed to
   # the container's IPv6 address and an IPv4-only listener would refuse
   # IPv6 clients.
@@ -29,7 +31,7 @@ services:
     image: alpine/socat:1.8.0.1
     container_name: gitlab-ssh
     restart: always
-    command: tcp6-listen:22,ipv6only=0,fork,reuseaddr tcp-connect:gitlab:22
+    command: tcp6-listen:22,ipv6only=0,fork,reuseaddr tcp-connect:gitlab:2222
     ports:
       - "2222:22"
     depends_on:
