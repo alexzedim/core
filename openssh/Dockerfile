@@ -3,8 +3,9 @@
 # host's own libcrypto, PAM and audit libraries: there is no private OpenSSL to
 # maintain, and the system OpenSSL keeps receiving its security updates.
 #
-# GSSAPI is compiled in for the same reason: the distro's client configuration
-# names its options, and a build without it warns on stderr at every start.
+# GSSAPI comes in through the Kerberos 5 switch, for the same reason: the
+# distro's client configuration names its options, and a build without it warns
+# on stderr at every start.
 #
 # The post-quantum primitives (ML-KEM-768, NTRU Prime, ML-DSA-44) are part of
 # OpenSSH itself. The build asserts they are present rather than assuming.
@@ -52,7 +53,7 @@ RUN ./configure \
         --with-superuser-path=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
         --with-pam \
         --with-audit=linux \
-        --with-gssapi \
+        --with-kerberos5 \
     && make -j"$(nproc)" \
     && make install-nosysconf DESTDIR=/out/root \
     && rm -rf "/out/root${PREFIX}/share" \
