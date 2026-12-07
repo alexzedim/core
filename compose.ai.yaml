@@ -6,17 +6,24 @@
 # ../envs/ai/.stack.env (see .env.example).
 #
 # hermes (Nous Research Hermes Agent; image pinned by digest — bump tag and
-# digest together) runs the messaging gateway with the Webapp (its browser
-# UI), the OpenAI-compatible API server and the webhook receiver all in one
-# container, supervised by s6. Nothing is published: Caddy reaches it by
-# container name over the shared external `cmnw` network and serves three
-# LAN-only hosts — hermes.cmnw.ru -> :9120 (Webapp, username/password login;
-# it refuses a non-loopback bind without an auth provider),
+# digest together) runs the messaging gateway, the OpenAI-compatible API
+# server, the webhook receiver and the dashboard, all in one container,
+# supervised by s6. Nothing is published: Caddy reaches it by container name
+# over the shared external `cmnw` network and serves three LAN-only hosts —
+# hermes.cmnw.ru -> :3000 (Hermes Workspace, HERMES_PASSWORD login),
 # hermes-api.cmnw.ru -> :8642 (API_SERVER_KEY bearer auth),
 # hermes-hooks.cmnw.ru -> :8644 (/webhooks/<route>, HMAC per route).
-# The Webapp itself (enabled, host, port, public_url) and
-# dashboard.trusted_proxies (the cmnw subnets) live in the state volume's
+# The dashboard stays on 127.0.0.1:9119: it has no login then, so it is
+# reachable only from inside the hermes network namespace — exactly what
+# hermes-workspace needs (it reads the dashboard session token from the root
+# page and cannot log in). Model settings live in the state volume's
 # config.yaml — set once with `hermes config set` after the first start.
+#
+# hermes-workspace (community project outsourc-e/hermes-workspace; image
+# pinned by digest) is the browser UI on top of hermes. It shares the hermes
+# network namespace (loopback access to the gateway and dashboard) and the
+# hermes-data volume read-write as the same uid — it can read and change
+# everything the agent owns, keys included. It runs as uid 10000, never root.
 #
 # The model is the Z.ai GLM Coding Plan (OpenAI-compatible endpoint, key in
 # HERMES_GLM_API_KEY). All state (config, .env, sessions, skills, memory)
@@ -59,9 +66,9 @@ services:
         environment:
             GLM_API_KEY: ${HERMES_GLM_API_KEY}
             GLM_BASE_URL: https://api.z.ai/api/coding/paas/v4
-            HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_DASHBOARD_USER}
-            HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_DASHBOARD_PASSWORD}
-            HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_DASHBOARD_SECRET}
+            HERMES_DASHBOARD: '1'
+            HERMES_DASHBOARD_HOST: 127.0.0.1
+            HERMES_DASHBOARD_PORT: '9119'
             API_SERVER_ENABLED: 'true'
             API_SERVER_HOST: 0.0.0.0
             API_SERVER_KEY: ${HERMES_API_SERVER_KEY}
@@ -79,6 +86,34 @@ services:
         networks:
             - default
             - cmnw
+
+    hermes-workspace:
+        container_name: hermes-workspace
+        image: ghcr.io/outsourc-e/hermes-workspace:main-f7f64a9@sha256:0f1688ad9073e2aeda17fd05ff1dac48e6a69c2b687a2b08294dc9703b5f56a2
+        restart: unless-stopped
+        user: "10000:10000"
+        depends_on:
+            - hermes
+        environment:
+            HOST: 0.0.0.0
+            HERMES_HOME: /home/workspace/.hermes
+            HERMES_WORKSPACE_DIR: /workspace
+            HERMES_API_URL: http://127.0.0.1:8642
+            HERMES_DASHBOARD_URL: http://127.0.0.1:9119
+            HERMES_API_TOKEN: ${HERMES_API_SERVER_KEY}
+            HERMES_PASSWORD: ${HERMES_DASHBOARD_PASSWORD}
+            COOKIE_SECURE: '1'
+            TRUST_PROXY: '1'
+        volumes:
+            - hermes-data:/home/workspace/.hermes
+            - workspace-files:/workspace
+        deploy:
+            resources:
+                limits:
+                    memory: 2g
+                    cpus: '2.0'
+                    pids: 512
+        network_mode: "service:hermes"
 
 networks:
     default:
@@ -99,3 +134,10 @@ volumes:
             type: none
             o: bind
             device: '/srv/docker/hermes'
+    workspace-files:
+        name: ai_hermes-workspace-files
+        driver: local
+        driver_opts:
+            type: none
+            o: bind
+            device: '/srv/docker/hermes-workspace'
