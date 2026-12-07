@@ -39,6 +39,24 @@ services:
     networks:
       - cmnw
 
+  # Second SSH relay for clients too old for gitlab-sshd (OpenSSH before 9.9
+  # has sntrup761 but no ML-KEM, and gitlab-sshd drops sntrup761 silently).
+  # Host 2224 -> gitlab:22, the bundled OpenSSH, which keeps accepting
+  # sntrup761x25519-sha512@openssh.com. Same ed25519 host key as :2222, so
+  # clients only need a known_hosts entry for this port. It also still offers
+  # classical key exchanges, which is why :2222 stays the primary path.
+  gitlab-ssh-legacy:
+    image: alpine/socat:1.8.0.1
+    container_name: gitlab-ssh-legacy
+    restart: always
+    command: tcp6-listen:22,ipv6only=0,fork,reuseaddr tcp-connect:gitlab:22
+    ports:
+      - "2224:22"
+    depends_on:
+      - gitlab
+    networks:
+      - cmnw
+
 networks:
   cmnw:
     external: true
