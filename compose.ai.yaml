@@ -80,6 +80,12 @@ services:
             WEBHOOK_SECRET: ${HERMES_WEBHOOK_SECRET}
         volumes:
             - hermes-data:/opt/data
+        healthcheck:
+            test: ["CMD-SHELL", "curl -fsS -m 5 http://127.0.0.1:8642/health || exit 1"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 20s
         deploy:
             resources:
                 limits:
@@ -96,7 +102,8 @@ services:
         restart: unless-stopped
         user: "10000:10000"
         depends_on:
-            - hermes
+            hermes:
+                condition: service_healthy
         environment:
             HOST: 0.0.0.0
             HERMES_HOME: /home/workspace/.hermes
