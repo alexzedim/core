@@ -5,7 +5,8 @@
 # this public repo: they come from the Portainer stack env, kept in sync with
 # ../envs/ai/.stack.env (see .env.example).
 #
-# hermes (Nous Research Hermes Agent) runs the messaging gateway with the web
+# hermes (Nous Research Hermes Agent, image pinned by digest — bump both tag and
+# digest together) runs the messaging gateway with the web
 # dashboard, the OpenAI-compatible API server and the webhook receiver all in
 # one container, supervised by s6. Nothing is published: Caddy reaches it by
 # container name over the shared external `cmnw` network and serves three
@@ -51,7 +52,7 @@ services:
 
     hermes:
         container_name: hermes
-        image: nousresearch/hermes-agent:v0.23.6
+        image: nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
         restart: unless-stopped
         command: ["gateway", "run"]
         environment:
