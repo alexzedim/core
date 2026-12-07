@@ -1,24 +1,103 @@
+# ============================================================================
+# ai lab — Hermes Agent + Grafana MCP
+# ============================================================================
+# Portainer Repository stack (this repo, master). Env values never live in
+# this public repo: they come from the Portainer stack env, kept in sync with
+# ../envs/ai/.stack.env (see .env.example).
+#
+# hermes (Nous Research Hermes Agent) runs the messaging gateway with the web
+# dashboard, the OpenAI-compatible API server and the webhook receiver all in
+# one container, supervised by s6. Nothing is published: Caddy reaches it by
+# container name over the shared external `cmnw` network and serves three
+# LAN-only hosts — hermes.cmnw.ru -> :9119 (dashboard, username/password
+# login; it refuses a non-loopback bind without an auth provider),
+# hermes-api.cmnw.ru -> :8642 (API_SERVER_KEY bearer auth),
+# hermes-hooks.cmnw.ru -> :8644 (/webhooks/<route>, HMAC per route).
+# dashboard.trusted_proxies (the cmnw subnets) lives in the state volume's
+# config.yaml — set once with `hermes config set` after the first start.
+#
+# The model is the Z.ai GLM Coding Plan (OpenAI-compatible endpoint, key in
+# HERMES_GLM_API_KEY). All state (config, .env, sessions, skills, memory)
+# is the single volume hermes-data at /opt/data — a native volume, so the
+# SQLite WAL journal works; never point two gateway containers at it. The
+# container runs unprivileged as uid 10000 with a hard memory cap: browser
+# tooling (Chromium) is the hungry part and the host is tight on RAM.
+#
+# mcp-grafana exposes the monitoring stack's Grafana to MCP clients over SSE
+# on :8001. It authenticates with a Grafana service-account token — anonymous
+# access is disabled, so the token must be a real one.
+#
+# The stack-local `default` network is dual-stack (ULA cut from the house
+# /48 per the address plan in AGENTS-LOCAL.md); `cmnw` is the shared external
+# network every reverse-proxied service joins.
+# ============================================================================
+
 name: 'ai'
 
-# Grafana MCP server: exposes the monitoring stack's Grafana to MCP clients
-# over SSE on :8001. It authenticates with a Grafana service-account token —
-# anonymous access is disabled, so the token must be a real one. Portainer
-# Repository stack; its env comes from ../envs/ai/.stack.env.
-
 services:
-  mcp-grafana:
-    container_name: mcp-grafana
-    image: mcp/grafana:latest
-    restart: always
-    environment:
-      GRAFANA_URL: ${GRAFANA_URL}
-      GRAFANA_SERVICE_ACCOUNT_TOKEN: ${GRAFANA_SERVICE_ACCOUNT_TOKEN}
-    ports:
-      - "8001:8001"
-    command: ["--transport", "sse", "--address", "0.0.0.0:8001"]
-    networks:
-      - cmnw
+    mcp-grafana:
+        container_name: mcp-grafana
+        image: mcp/grafana:latest
+        restart: always
+        environment:
+            GRAFANA_URL: ${GRAFANA_URL}
+            GRAFANA_SERVICE_ACCOUNT_TOKEN: ${GRAFANA_SERVICE_ACCOUNT_TOKEN}
+        ports:
+            - "8001:8001"
+        command: ["--transport", "sse", "--address", "0.0.0.0:8001"]
+        networks:
+            - default
+            - cmnw
+
+    hermes:
+        container_name: hermes
+        image: nousresearch/hermes-agent:v0.23.6
+        restart: unless-stopped
+        command: ["gateway", "run"]
+        environment:
+            GLM_API_KEY: ${HERMES_GLM_API_KEY}
+            GLM_BASE_URL: https://api.z.ai/api/coding/paas/v4
+            HERMES_DASHBOARD: '1'
+            HERMES_DASHBOARD_HOST: 0.0.0.0
+            HERMES_DASHBOARD_PORT: '9119'
+            HERMES_DASHBOARD_PUBLIC_URL: https://hermes.cmnw.ru
+            HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_DASHBOARD_USER}
+            HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_DASHBOARD_PASSWORD}
+            HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_DASHBOARD_SECRET}
+            API_SERVER_ENABLED: 'true'
+            API_SERVER_HOST: 0.0.0.0
+            API_SERVER_KEY: ${HERMES_API_SERVER_KEY}
+            WEBHOOK_ENABLED: 'true'
+            WEBHOOK_PORT: '8644'
+            WEBHOOK_SECRET: ${HERMES_WEBHOOK_SECRET}
+        volumes:
+            - hermes-data:/opt/data
+        deploy:
+            resources:
+                limits:
+                    memory: 4g
+                    cpus: '2.0'
+                    pids: 512
+        networks:
+            - default
+            - cmnw
 
 networks:
-  cmnw:
-    external: true
+    default:
+        driver: bridge
+        enable_ipv6: true
+        ipam:
+            config:
+                - subnet: 172.29.0.0/24
+                - subnet: fdc2:dba5:2eae:29::/64
+    cmnw:
+        external: true
+
+volumes:
+    hermes-data:
+        name: ai_hermes-data
+        driver: local
+        driver_opts:
+            type: none
+            o: bind
+            device: '/srv/docker/hermes'

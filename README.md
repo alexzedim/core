@@ -148,7 +148,7 @@
 | `compose.gitlab.yaml` | GitLab CE 19.6.2 + gitlab-ssh socat relay (host :2222) | `cmnw` |
 | `compose.oracle.yaml` | `oracle` — a single scraper instance (direct egress) | default |
 | `compose.oraculum.yaml` | indexator, oracular, archivum, gateway, LightRAG | `oraculum` |
-| `compose.ai.yaml` | Grafana MCP | `cmnw` |
+| `compose.ai.yaml` | Hermes Agent v0.23.6 (LAN-only dashboard/API/webhooks) + Grafana MCP | `default`, `cmnw` |
 | `compose.control.yaml` | Portainer CE | default |
 | `compose.ai-local.yaml` | Ollama + Open WebUI (NVIDIA GPU passthrough) | `ai-local-network` |
 
@@ -180,7 +180,7 @@ core/
 ├── compose.gitlab.yaml       # GitLab CE
 ├── compose.oracle.yaml       # oracle scraper (single direct-egress instance)
 ├── compose.oraculum.yaml     # indexator, oracular, archivum, gateway, LightRAG
-├── compose.ai.yaml           # Grafana MCP
+├── compose.ai.yaml           # Hermes Agent, Grafana MCP
 ├── compose.control.yaml      # Portainer
 ├── compose.ai-local.yaml     # Ollama + Open WebUI (GPU passthrough)
 ├── compose.example.yaml      # template / documentation
