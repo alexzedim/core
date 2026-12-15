@@ -1,3 +1,11 @@
+# lightrag-worker runs the indexing pipeline (entity extraction, summaries)
+# and builds its engine from the base LLM_* set only — the per-role overrides
+# (EXTRACT_LLM_*) are read by the API server alone. The three
+# LIGHTRAG_WORKER_LLM_* variables give the worker its own LLM; each falls back
+# to the matching LLM_* stack variable when unset or empty. They are
+# interpolated by compose, so a deploy has to pass the stack env (--env-file
+# on SSH, the stack env in Portainer) — the same rule as LIGHTRAG_PG_*.
+
 name: 'oraculum'
 services:
   indexator:
@@ -123,6 +131,9 @@ services:
       POSTGRES_PASSWORD: ${LIGHTRAG_PG_PASSWORD}
       POSTGRES_DATABASE: ${LIGHTRAG_PG_DB}
       RABBITMQ_URL: "amqp://${RABBIT_USER}:${RABBIT_PASSWORD}@${RABBIT_HOST}:${RABBIT_PORT}/${RABBIT_VHOST}"
+      LLM_MODEL: ${LIGHTRAG_WORKER_LLM_MODEL:-${LLM_MODEL}}
+      LLM_BINDING_HOST: ${LIGHTRAG_WORKER_LLM_BINDING_HOST:-${LLM_BINDING_HOST}}
+      LLM_BINDING_API_KEY: ${LIGHTRAG_WORKER_LLM_BINDING_API_KEY:-${LLM_BINDING_API_KEY}}
     volumes:
       - lightrag_rag_storage:/app/data/rag_storage
       - lightrag_inputs:/app/data/inputs
