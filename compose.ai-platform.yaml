@@ -13,6 +13,10 @@
 # the variable to a specific v{ver}-dev.{sha} tag in the stack env (the
 # registry keeps the 2 newest per repo) and redeploy — compose is not edited.
 # One unified backend image serves all backend-family roles via APP_NAME.
+# The backend's second AI gateway is off on this stand: GIGACHAT_BASE_URL is
+# passed through to every backend-family service and stays blank unless the
+# stack env names an endpoint — blank means no catalog polling and no lane
+# routed there (unset in the code alone, it would poll a built-in endpoint).
 #
 # Reuses host services (no own DB/redis/broker): postgres :5432 (core,
 # databases ai-documents-dev + wiki), redis :6379 db 5, lightrag :9621
@@ -44,6 +48,8 @@ services:
     restart: unless-stopped
     labels:
       ai.platform.image-tag: "${BACKEND_IMAGE_TAG:-dev}"
+    environment:
+      GIGACHAT_BASE_URL: ${GIGACHAT_BASE_URL}
     ports:
       - '128.0.0.255:2050:2050'
     env_file:
@@ -66,6 +72,7 @@ services:
       ai.platform.image-tag: "${BACKEND_IMAGE_TAG:-dev}"
     environment:
       APP_NAME: worker
+      GIGACHAT_BASE_URL: ${GIGACHAT_BASE_URL}
       WORKER_PORT: 3100
     ports:
       - '128.0.0.255:2052:3100'
@@ -89,6 +96,7 @@ services:
       ai.platform.image-tag: "${BACKEND_IMAGE_TAG:-dev}"
     environment:
       APP_NAME: indexator
+      GIGACHAT_BASE_URL: ${GIGACHAT_BASE_URL}
       INDEXATOR_PORT: 3101
     ports:
       - '128.0.0.255:2053:3101'
@@ -133,6 +141,7 @@ services:
       ai.platform.image-tag: "${BACKEND_IMAGE_TAG:-dev}"
     environment:
       APP_NAME: marketplace
+      GIGACHAT_BASE_URL: ${GIGACHAT_BASE_URL}
       ESB_CONTROL_URL: http://localhost:2070
       PORT: '2070'
       HEALTH_PATH: /api/v1/marketplace/health
@@ -166,6 +175,7 @@ services:
       ai.platform.image-tag: "${BACKEND_IMAGE_TAG:-dev}"
     environment:
       APP_NAME: skill-runner
+      GIGACHAT_BASE_URL: ${GIGACHAT_BASE_URL}
       PORT: '2071'
       HEALTH_PATH: /api/v1/skill-runner/health
     ports:
@@ -186,6 +196,7 @@ services:
       ai.platform.image-tag: "${BACKEND_IMAGE_TAG:-dev}"
     environment:
       APP_NAME: esb-orchestrator
+      GIGACHAT_BASE_URL: ${GIGACHAT_BASE_URL}
       PORT: '2061'
       HEALTH_PATH: /api/v1/esb-orchestrator/health
       ESB_CODE_NODE_PACKAGES: pptxgenjs,jszip,setimmediate,@aws-sdk/client-s3,@aws-sdk/s3-request-presigner
