@@ -5,6 +5,13 @@
 # to the matching LLM_* stack variable when unset or empty. They are
 # interpolated by compose, so a deploy has to pass the stack env (--env-file
 # on SSH, the stack env in Portainer) — the same rule as LIGHTRAG_PG_*.
+#
+# CAUTION: in image builds up to v1.5.7-dev.20 the worker also signs its
+# embedding requests with LLM_BINDING_API_KEY instead of
+# EMBEDDING_BINDING_API_KEY, so pointing the worker LLM at another provider
+# than the embeddings fails every document at the vector flush (401 from the
+# embedding host) and sends the worker key to that host. Keep the three
+# variables empty on those builds.
 
 name: 'oraculum'
 services:
